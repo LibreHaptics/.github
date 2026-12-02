@@ -18,3 +18,18 @@ Open-source, hardware-agnostic, multi-modal haptic ecosystem for VR — built ar
 - **[All Repositories](https://github.com/orgs/LibreHaptics/repositories)** — LibreHaptics applications, libraries, and game integrations.
 - **[Standalone VR Mods](https://github.com/orgs/LibreHaptics/repositories?q=topic%3Astandalone)** — automatically updated list of Meta Quest standalone game mods.
 - **[LibreHaptics-Catalog](https://github.com/LibreHaptics/LibreHaptics-Catalog)** — auto-synced catalog index used by LibreHaptics Player.
+
+
+
+
+
+
+
+
+## Disclaimer
+
+LibreHaptics is an independent, community-driven open-source project. It is not affiliated with, endorsed by, certified by, or in any way officially connected with bHaptics, TrueGear, OWO, Meta, or any other hardware or game manufacturer.
+
+All product names, brands, trademarks, and registered trademarks mentioned in this project are the property of their respective owners. Their use is strictly for identification and interoperability purposes and does not imply any affiliation or endorsement.
+
+**Hardware & EMS Safety:** Use this software and any connected haptic or electrical muscle stimulation (EMS) hardware at your own risk. Always follow your device manufacturer's safety guidelines (do not use EMS if you have a pacemaker, implanted medical device, heart condition, epilepsy, or other medical contraindications).
