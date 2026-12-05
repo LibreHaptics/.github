@@ -16,6 +16,7 @@ Open-source, hardware-agnostic, multi-modal haptic ecosystem for VR. Built aroun
 ## Browse Projects
 
 - **[All Repositories](https://github.com/orgs/LibreHaptics/repositories)** - LibreHaptics applications, libraries, and game integrations.
+- **[LibreHaptics](https://github.com/LibreHaptics/LibreHaptics)** - Main LibreHaptics App.
 - **[Standalone VR Mods](https://github.com/orgs/LibreHaptics/repositories?q=topic%3Astandalone)** - automatically updated list of Meta Quest standalone game mods.
 - **[LibreHaptics-Catalog](https://github.com/LibreHaptics/LibreHaptics-Catalog)** - auto-synced catalog index used by LibreHaptics Player.
 
