@@ -383,6 +383,16 @@ def build_prompt(
     )
 
 
+def _build_candidate_models(model: str, fallback_models: list[str] | None) -> list[str]:
+    """Return ordered, deduplicated list of candidate models to try."""
+    candidates: list[str] = []
+    for raw in [model, *(fallback_models or [])]:
+        cleaned = raw.strip()
+        if cleaned and cleaned not in candidates:
+            candidates.append(cleaned)
+    return candidates
+
+
 def call_openrouter(
     api_url: str,
     api_key: str,
@@ -392,16 +402,9 @@ def call_openrouter(
     max_tokens: int,
     timeout: int,
     retry_base_delay: int,
-) -> str:
-    """Call OpenRouter chat completions with retries and return raw content."""
-    payload = {
-        "model": model,
-        "temperature": 0.2,
-        "max_tokens": max_tokens,
-        "reasoning": {"effort": "low"},
-        "messages": [{"role": "user", "content": prompt}],
-    }
-    encoded = json.dumps(payload).encode("utf-8")
+    fallback_models: list[str] | None = None,
+) -> tuple[str, str]:
+    """Call OpenRouter chat completions with retries/fallback and return (content, used_model)."""
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",
@@ -409,55 +412,79 @@ def call_openrouter(
         "X-Title": "LibreHaptics AI Changelog",
     }
 
+    candidates = _build_candidate_models(model, fallback_models)
+    max_attempts_per_model = 2
     last_err: Exception | None = None
-    for attempt in range(1, 4):
-        req = urllib.request.Request(api_url, data=encoded, headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            if isinstance(data, dict) and "error" in data:
-                raise RuntimeError(f"OpenRouter API error: {data['error']}")
-            choices = data.get("choices") or []
-            msg = (choices[0].get("message") if choices else None) or {}
-            content = str(msg.get("content") or "").strip()
-            if not content:
-                raise RuntimeError(f"Empty content returned by model: {json.dumps(data)}")
-            return content
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
-            if exc.code == 404:
-                hint = (
-                    " (Hint: for :free models, check https://openrouter.ai/settings/privacy "
-                    "to allow free endpoint data policies)"
-                )
-            else:
-                hint = ""
-            last_err = RuntimeError(f"HTTP {exc.code}: {body}{hint}")
-            retryable = exc.code in (429, 500, 502, 503, 504)
-            if attempt == 3 or not retryable:
-                raise last_err from exc
-            retry_after = exc.headers.get("Retry-After") if exc.headers else None
-            if retry_after and retry_after.isdigit():
-                delay = max(1, min(60, int(retry_after)))
-            else:
-                delay = retry_base_delay * attempt
+
+    for model_idx, candidate_model in enumerate(candidates):
+        payload: dict[str, object] = {
+            "model": candidate_model,
+            "temperature": 0.2,
+            "max_tokens": max_tokens,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        if candidate_model != "openrouter/free":
+            payload["reasoning"] = {"effort": "low"}
+        encoded = json.dumps(payload).encode("utf-8")
+
+        for attempt in range(1, max_attempts_per_model + 1):
+            req = urllib.request.Request(api_url, data=encoded, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                if isinstance(data, dict) and "error" in data:
+                    raise RuntimeError(f"OpenRouter API error: {data['error']}")
+                choices = data.get("choices") or []
+                msg = (choices[0].get("message") if choices else None) or {}
+                content = str(msg.get("content") or "").strip()
+                if not content:
+                    raise RuntimeError(f"Empty content returned by model: {json.dumps(data)}")
+                return content, str(data.get("model") or candidate_model)
+            except urllib.error.HTTPError as exc:
+                body = exc.read().decode("utf-8", errors="replace")
+                if exc.code == 404:
+                    hint = (
+                        " (Hint: for :free models, check https://openrouter.ai/settings/privacy "
+                        "to allow free endpoint data policies)"
+                    )
+                else:
+                    hint = ""
+                last_err = RuntimeError(f"HTTP {exc.code}: {body}{hint}")
+                retryable = exc.code in (429, 500, 502, 503, 504)
+                if attempt < max_attempts_per_model and retryable:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    if retry_after and retry_after.isdigit():
+                        delay = max(1, min(30, int(retry_after)))
+                    else:
+                        delay = retry_base_delay * attempt
+                    print(
+                        f"[{candidate_model}] Attempt {attempt}/{max_attempts_per_model} failed "
+                        f"(HTTP {exc.code}); retrying in {delay}s...",
+                        file=sys.stderr,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+                else:
+                    break
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
+                last_err = exc
+                if attempt < max_attempts_per_model:
+                    delay = retry_base_delay * attempt
+                    print(
+                        f"[{candidate_model}] Attempt {attempt}/{max_attempts_per_model} failed "
+                        f"({type(exc).__name__}): {exc}; retrying in {delay}s...",
+                        file=sys.stderr,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+                else:
+                    break
+
+        if model_idx + 1 < len(candidates):
             print(
-                f"Attempt {attempt}/3 failed (HTTP {exc.code}); retrying in {delay}s...",
+                f"Model '{candidate_model}' failed ({last_err}); falling back to '{candidates[model_idx + 1]}'...",
                 file=sys.stderr,
             )
-            if delay > 0:
-                time.sleep(delay)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
-            last_err = exc
-            if attempt == 3:
-                raise
-            delay = retry_base_delay * attempt
-            print(
-                f"Attempt {attempt}/3 failed ({type(exc).__name__}): {exc}; retrying in {delay}s...",
-                file=sys.stderr,
-            )
-            if delay > 0:
-                time.sleep(delay)
 
     raise RuntimeError(f"OpenRouter call failed: {last_err}")
 
@@ -515,6 +542,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--tag", default="", help="Target release tag (e.g. v1.2.0)")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""), help="owner/repo")
     parser.add_argument("--model", default="google/gemma-4-26b-a4b-it:free", help="OpenRouter model")
+    parser.add_argument(
+        "--fallback-models",
+        default="openrouter/free",
+        help="Comma-separated fallback OpenRouter models (empty to disable)",
+    )
     parser.add_argument("--output", default="RELEASE_NOTES.md", help="Output Markdown path")
     parser.add_argument(
         "--api-url",
@@ -564,8 +596,9 @@ def main(argv: list[str] | None = None) -> int:
             args.strict,
         )
 
+    fallback_models = [m.strip() for m in args.fallback_models.split(",") if m.strip()]
     try:
-        raw_content = call_openrouter(
+        raw_content, used_model = call_openrouter(
             api_url=args.api_url,
             api_key=api_key,
             repo=args.repo,
@@ -574,6 +607,7 @@ def main(argv: list[str] | None = None) -> int:
             max_tokens=args.max_tokens,
             timeout=args.timeout,
             retry_base_delay=args.retry_base_delay,
+            fallback_models=fallback_models,
         )
         notes = sanitize_output(raw_content, args.repo, prev_tag, tag)
     except Exception as exc:
@@ -589,7 +623,7 @@ def main(argv: list[str] | None = None) -> int:
 
     write_step_summary(tag, notes)
     write_github_outputs(True, str(out_path), diff_range)
-    print(f"Generated AI release notes at {out_path} (range: {diff_range}).")
+    print(f"Generated AI release notes with '{used_model}' at {out_path} (range: {diff_range}).")
     return 0
 
 
