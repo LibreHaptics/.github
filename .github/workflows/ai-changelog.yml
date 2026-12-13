@@ -29,6 +29,8 @@ on:
         default: "150"
         type: string
     secrets:
+      OPENROUTER_FREE_GEMMA:
+        required: false
       OPENROUTER_API_KEY:
         required: false
     outputs:
@@ -65,7 +67,7 @@ jobs:
         with:
           tag: ${{ inputs.tag }}
           model: ${{ inputs.model }}
-          openrouter_api_key: ${{ secrets.OPENROUTER_API_KEY }}
+          openrouter_api_key: ${{ secrets.OPENROUTER_FREE_GEMMA || secrets.OPENROUTER_API_KEY }}
           output_file: RELEASE_NOTES.md
           fetch_history: "false"
           max_diff_bytes: ${{ inputs.max_diff_bytes }}

@@ -79,6 +79,8 @@ on:
         required: true
       ANDROID_KEY_PASSWORD:
         required: true
+      OPENROUTER_FREE_GEMMA:
+        required: false
       OPENROUTER_API_KEY:
         required: false
 
@@ -246,7 +248,7 @@ jobs:
         with:
           tag: ${{ steps.meta.outputs.tag }}
           model: ${{ inputs.ai_changelog_model }}
-          openrouter_api_key: ${{ secrets.OPENROUTER_API_KEY }}
+          openrouter_api_key: ${{ secrets.OPENROUTER_FREE_GEMMA || secrets.OPENROUTER_API_KEY }}
           output_file: ${{ runner.temp }}/RELEASE_NOTES.md
           fetch_history: "true"
 
