@@ -1,0 +1,81 @@
+name: "Generate AI Release Notes"
+description: "Generate concise Markdown release notes from git commits and prioritized diffs using OpenRouter."
+
+inputs:
+  tag:
+    description: "Target release tag (e.g. v1.2.0); auto-resolved when empty"
+    required: false
+    default: ""
+  openrouter_api_key:
+    description: "OpenRouter API key; if empty, falls back gracefully with generated=false"
+    required: false
+    default: ""
+  model:
+    description: "OpenRouter model identifier"
+    required: false
+    default: "google/gemma-4-26b-a4b-it:free"
+  output_file:
+    description: "Output Markdown file path"
+    required: false
+    default: "RELEASE_NOTES.md"
+  fetch_history:
+    description: "Fetch full git history and tags without recursing into submodules"
+    required: false
+    default: "false"
+  max_diff_bytes:
+    description: "Maximum prioritized diff payload in bytes"
+    required: false
+    default: "100000"
+  max_file_lines:
+    description: "Maximum diff lines included per changed file"
+    required: false
+    default: "150"
+  repo:
+    description: "Repository slug (owner/repo)"
+    required: false
+    default: ${{ github.repository }}
+
+outputs:
+  generated:
+    description: "Whether AI release notes were generated (true/false)"
+    value: ${{ steps.generate.outputs.generated }}
+  notes_file:
+    description: "Path to generated release notes file (empty on fallback)"
+    value: ${{ steps.generate.outputs.notes_file }}
+  range:
+    description: "Resolved git commit/diff range"
+    value: ${{ steps.generate.outputs.range }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Fetch git history and tags
+      if: ${{ inputs.fetch_history == 'true' }}
+      shell: bash
+      run: |
+        if [[ "$(git rev-parse --is-shallow-repository 2>/dev/null || echo false)" == "true" ]]; then
+          git fetch --no-recurse-submodules --unshallow --tags --force || \
+            git fetch --no-recurse-submodules --tags --force || true
+        else
+          git fetch --no-recurse-submodules --tags --force || true
+        fi
+
+    - name: Generate AI release notes
+      id: generate
+      shell: bash
+      env:
+        OPENROUTER_API_KEY: ${{ inputs.openrouter_api_key }}
+        INPUT_TAG: ${{ inputs.tag }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_OUTPUT: ${{ inputs.output_file }}
+        INPUT_MAX_DIFF_BYTES: ${{ inputs.max_diff_bytes }}
+        INPUT_MAX_FILE_LINES: ${{ inputs.max_file_lines }}
+      run: |
+        python3 "${{ github.action_path }}/generate_ai_changelog.py" \
+          --tag "${INPUT_TAG}" \
+          --repo "${INPUT_REPO}" \
+          --model "${INPUT_MODEL}" \
+          --output "${INPUT_OUTPUT}" \
+          --max-diff-bytes "${INPUT_MAX_DIFF_BYTES}" \
+          --max-file-lines "${INPUT_MAX_FILE_LINES}"

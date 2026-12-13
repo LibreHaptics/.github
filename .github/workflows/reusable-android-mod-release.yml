@@ -60,6 +60,16 @@ on:
         required: false
         default: true
         type: boolean
+      use_ai_changelog:
+        description: "Generate AI release notes via OpenRouter (falls back to GitHub release notes)"
+        required: false
+        default: true
+        type: boolean
+      ai_changelog_model:
+        description: "OpenRouter model identifier for AI release notes"
+        required: false
+        default: "google/gemma-4-26b-a4b-it:free"
+        type: string
     secrets:
       ANDROID_KEYSTORE_BASE64:
         required: true
@@ -69,6 +79,8 @@ on:
         required: true
       ANDROID_KEY_PASSWORD:
         required: true
+      OPENROUTER_API_KEY:
+        required: false
 
 jobs:
   build-and-release:
@@ -227,15 +239,34 @@ jobs:
         if: always()
         run: rm -f "${RUNNER_TEMP}/librehaptics-release.keystore"
 
+      - name: Generate AI release notes
+        id: ai_changelog
+        if: ${{ inputs.use_ai_changelog && (inputs.publish_release || github.event_name == 'workflow_dispatch') }}
+        uses: LibreHaptics/.github/actions/ai-changelog@main
+        with:
+          tag: ${{ steps.meta.outputs.tag }}
+          model: ${{ inputs.ai_changelog_model }}
+          openrouter_api_key: ${{ secrets.OPENROUTER_API_KEY }}
+          output_file: ${{ runner.temp }}/RELEASE_NOTES.md
+          fetch_history: "true"
+
       - name: Publish GitHub Release
         if: ${{ inputs.publish_release }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "${{ inputs.release_asset_prefix }} + LibreHaptics ${{ steps.meta.outputs.tag }}"
-          generate_release_notes: true
+          body_path: ${{ steps.ai_changelog.outputs.generated == 'true' && steps.ai_changelog.outputs.notes_file || '' }}
+          generate_release_notes: ${{ steps.ai_changelog.outputs.generated != 'true' }}
           files: |
             ${{ steps.stage.outputs.out_dir }}/*
+
+      - name: Stage AI release notes for dry-run artifact
+        if: ${{ !inputs.publish_release && steps.ai_changelog.outputs.generated == 'true' }}
+        env:
+          NOTES_FILE: ${{ steps.ai_changelog.outputs.notes_file }}
+          OUT_DIR: ${{ steps.stage.outputs.out_dir }}
+        run: cp -f "${NOTES_FILE}" "${OUT_DIR}/RELEASE_NOTES.md"
 
       - name: Upload workflow artifact (dry-run mode)
         if: ${{ !inputs.publish_release }}

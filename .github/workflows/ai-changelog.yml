@@ -1,0 +1,80 @@
+name: AI Release Changelog
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.0); auto-resolved when empty"
+        required: false
+        default: ""
+        type: string
+      model:
+        description: "OpenRouter model identifier"
+        required: false
+        default: "google/gemma-4-26b-a4b-it:free"
+        type: string
+      artifact_name:
+        description: "Uploaded workflow artifact name for generated release notes"
+        required: false
+        default: "ai-release-notes"
+        type: string
+      max_diff_bytes:
+        description: "Maximum prioritized diff payload in bytes"
+        required: false
+        default: "100000"
+        type: string
+      max_file_lines:
+        description: "Maximum diff lines included per changed file"
+        required: false
+        default: "150"
+        type: string
+    secrets:
+      OPENROUTER_API_KEY:
+        required: false
+    outputs:
+      generated:
+        description: "Whether AI release notes were generated (true/false)"
+        value: ${{ jobs.generate-changelog.outputs.generated }}
+      artifact_name:
+        description: "Uploaded workflow artifact name"
+        value: ${{ jobs.generate-changelog.outputs.artifact_name }}
+      range:
+        description: "Resolved git commit/diff range"
+        value: ${{ jobs.generate-changelog.outputs.range }}
+
+permissions:
+  contents: read
+
+jobs:
+  generate-changelog:
+    runs-on: ubuntu-latest
+    outputs:
+      generated: ${{ steps.gen.outputs.generated }}
+      artifact_name: ${{ inputs.artifact_name }}
+      range: ${{ steps.gen.outputs.range }}
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+
+      - name: Generate AI release notes
+        id: gen
+        uses: LibreHaptics/.github/actions/ai-changelog@main
+        with:
+          tag: ${{ inputs.tag }}
+          model: ${{ inputs.model }}
+          openrouter_api_key: ${{ secrets.OPENROUTER_API_KEY }}
+          output_file: RELEASE_NOTES.md
+          fetch_history: "false"
+          max_diff_bytes: ${{ inputs.max_diff_bytes }}
+          max_file_lines: ${{ inputs.max_file_lines }}
+
+      - name: Upload release notes artifact
+        if: ${{ steps.gen.outputs.generated == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: RELEASE_NOTES.md
+          retention-days: 7
