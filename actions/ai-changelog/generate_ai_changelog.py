@@ -413,21 +413,24 @@ def call_openrouter(
     }
 
     candidates = _build_candidate_models(model, fallback_models)
-    max_attempts_per_model = 2
     last_err: Exception | None = None
 
     for model_idx, candidate_model in enumerate(candidates):
-        payload: dict[str, object] = {
-            "model": candidate_model,
-            "temperature": 0.2,
-            "max_tokens": max_tokens,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        if candidate_model != "openrouter/free":
-            payload["reasoning"] = {"effort": "low"}
-        encoded = json.dumps(payload).encode("utf-8")
+        max_attempts_per_model = 3 if candidate_model == "openrouter/free" else 2
+        reasoning_cfg: dict[str, object] | None = {"effort": "low"}
+        attempt_max_tokens = max_tokens
 
         for attempt in range(1, max_attempts_per_model + 1):
+            payload: dict[str, object] = {
+                "model": candidate_model,
+                "temperature": 0.2,
+                "max_tokens": attempt_max_tokens,
+                "messages": [{"role": "user", "content": prompt}],
+            }
+            if reasoning_cfg is not None:
+                payload["reasoning"] = reasoning_cfg
+            encoded = json.dumps(payload).encode("utf-8")
+
             req = urllib.request.Request(api_url, data=encoded, headers=headers, method="POST")
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -435,13 +438,30 @@ def call_openrouter(
                 if isinstance(data, dict) and "error" in data:
                     raise RuntimeError(f"OpenRouter API error: {data['error']}")
                 choices = data.get("choices") or []
-                msg = (choices[0].get("message") if choices else None) or {}
+                first_choice = choices[0] if choices else {}
+                msg = first_choice.get("message") or {}
                 content = str(msg.get("content") or "").strip()
                 if not content:
+                    finish_reason = str(first_choice.get("finish_reason") or "")
+                    if finish_reason == "length" or msg.get("reasoning"):
+                        reasoning_cfg = {"effort": "none"}
+                        attempt_max_tokens = max(attempt_max_tokens, 6144)
                     raise RuntimeError(f"Empty content returned by model: {json.dumps(data)}")
                 return content, str(data.get("model") or candidate_model)
             except urllib.error.HTTPError as exc:
                 body = exc.read().decode("utf-8", errors="replace")
+                if exc.code == 400 and "reasoning" in body.lower() and reasoning_cfg is not None:
+                    reasoning_cfg = None
+                    last_err = RuntimeError(f"HTTP 400 (reasoning unsupported): {body}")
+                    if attempt < max_attempts_per_model:
+                        print(
+                            f"[{candidate_model}] Attempt {attempt}/{max_attempts_per_model} "
+                            "rejected reasoning parameter; retrying without reasoning...",
+                            file=sys.stderr,
+                        )
+                        time.sleep(1)
+                        continue
+                    break
                 if exc.code == 404:
                     hint = (
                         " (Hint: for :free models, check https://openrouter.ai/settings/privacy "
@@ -469,7 +489,7 @@ def call_openrouter(
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
                 last_err = exc
                 if attempt < max_attempts_per_model:
-                    delay = retry_base_delay * attempt
+                    delay = 2 if "Empty content returned by model" in str(exc) else retry_base_delay * attempt
                     print(
                         f"[{candidate_model}] Attempt {attempt}/{max_attempts_per_model} failed "
                         f"({type(exc).__name__}): {exc}; retrying in {delay}s...",
@@ -555,7 +575,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--max-diff-bytes", type=int, default=100000, help="Max diff payload bytes")
     parser.add_argument("--max-file-lines", type=int, default=150, help="Max diff lines per file")
-    parser.add_argument("--max-tokens", type=int, default=3072, help="Max completion tokens")
+    parser.add_argument("--max-tokens", type=int, default=4096, help="Max completion tokens")
     parser.add_argument("--timeout", type=int, default=120, help="HTTP request timeout seconds")
     parser.add_argument("--retry-base-delay", type=int, default=10, help="Base retry backoff seconds")
     parser.add_argument("--dry-run", action="store_true", help="Print prompt stats and preview only")
