@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "org": "LibreHaptics",
+  "initialized": true,
+  "updatedAt": "2026-12-15T12:46:39Z",
+  "repos": {
+    "LibreHaptics": {
+      "announcedIds": [
+        "469201771",
+        "471337127",
+        "480783923",
+        "483169583"
+      ],
+      "lastTag": "v0.5.6",
+      "lastPublishedAt": "2026-12-15T12:11:22Z"
+    },
+    "mod-BladeAndSorcery": {
+      "announcedIds": [
+        "467902272",
+        "468363090",
+        "480833078"
+      ],
+      "lastTag": "v1.1.1",
+      "lastPublishedAt": "2026-12-13T21:41:33Z"
+    },
+    "mod-Minecraft": {
+      "announcedIds": [
+        "467949899",
+        "471390467",
+        "480825483"
+      ],
+      "lastTag": "v1.1.2",
+      "lastPublishedAt": "2026-12-13T21:30:58Z"
+    },
+    "pc-CS2": {
+      "announcedIds": [
+        "472454544",
+        "480787143"
+      ],
+      "lastTag": "v1.0.1",
+      "lastPublishedAt": "2026-12-13T20:38:01Z"
+    },
+    "standalone-CSVR": {
+      "announcedIds": [
+        "461738126",
+        "480824500"
+      ],
+      "lastTag": "v1.0.7.2",
+      "lastPublishedAt": "2026-12-13T21:29:42Z"
+    },
+    "standalone-Doom3Quest": {
+      "announcedIds": [
+        "460998973",
+        "461070517",
+        "480841979"
+      ],
+      "lastTag": "v1.4.8.3",
+      "lastPublishedAt": "2026-12-13T21:48:10Z"
+    },
+    "standalone-GT2VR": {
+      "announcedIds": [
+        "480794012"
+      ],
+      "lastTag": "v1.1.1.1",
+      "lastPublishedAt": "2026-12-13T20:47:33Z"
+    },
+    "standalone-JKXR": {
+      "announcedIds": [
+        "461681586",
+        "480821057"
+      ],
+      "lastTag": "1.2.0.2",
+      "lastPublishedAt": "2026-12-13T21:25:00Z"
+    },
+    "standalone-Lambda1VR": {
+      "announcedIds": [
+        "459499855",
+        "460840904",
+        "480821808"
+      ],
+      "lastTag": "v1.7.4.3",
+      "lastPublishedAt": "2026-12-13T21:26:02Z"
+    },
+    "standalone-PreyVR": {
+      "announcedIds": [
+        "461142724",
+        "480827346"
+      ],
+      "lastTag": "v1.2.4.2",
+      "lastPublishedAt": "2026-12-13T21:34:15Z"
+    }
+  }
+}
