@@ -1,0 +1,101 @@
+name: Discord Release Announcements
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Execution mode"
+        required: false
+        default: "normal"
+        type: choice
+        options:
+          - normal
+          - dry_run
+          - announce_latest
+          - bootstrap
+      target_repo:
+        description: "Repository name (used by announce_latest or targeted dry_run, e.g. LibreHaptics)"
+        required: false
+        default: ""
+        type: string
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/notify_discord_releases.py"
+      - "tests/test_notify_discord_releases.py"
+      - ".github/workflows/discord-releases.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discord-releases
+  cancel-in-progress: false
+
+jobs:
+  announce-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        if: ${{ github.event_name == 'push' }}
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Check organization releases and notify Discord
+        id: notify
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_RELEASES_WEBHOOK_URL: ${{ secrets.DISCORD_RELEASES_WEBHOOK_URL }}
+          DISCORD_RELEASES_ROLE_ID: ${{ vars.DISCORD_RELEASES_ROLE_ID }}
+          DISCORD_RELEASES_EXCLUDE_REPOS: ${{ vars.DISCORD_RELEASES_EXCLUDE_REPOS }}
+          ORG_NAME: ${{ vars.DISCORD_RELEASES_ORG || github.repository_owner }}
+          RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'normal' }}
+          TARGET_REPO: ${{ github.event_name == 'workflow_dispatch' && inputs.target_repo || '' }}
+        run: |
+          ARGS=(--org "${ORG_NAME}" --mode "${RUN_MODE}")
+          if [[ -n "${TARGET_REPO}" ]]; then
+            ARGS+=(--repo "${TARGET_REPO}")
+          fi
+          python3 scripts/notify_discord_releases.py "${ARGS[@]}"
+
+      - name: Commit updated release state
+        if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.mode != 'dry_run') }}
+        run: |
+          STATE_FILE=".discord_releases_state.json"
+          if [[ ! -f "${STATE_FILE}" ]] || [[ -z "$(git status --porcelain -- "${STATE_FILE}")" ]]; then
+            echo "No release state changes."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "${STATE_FILE}"
+          git commit -m "chore(releases): update Discord release state"
+
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            if [[ "${attempt}" -lt 3 ]]; then
+              echo "git push failed (attempt ${attempt}); rebasing and retrying..."
+              git pull --rebase origin main
+            fi
+          done
+          echo "::error::Failed to push ${STATE_FILE} after 3 attempts."
+          exit 1
+
+      - name: Fail if release notification step failed
+        if: ${{ steps.notify.outcome == 'failure' }}
+        run: |
+          echo "::error::Release notification step failed. See logs above for details."
+          exit 1
