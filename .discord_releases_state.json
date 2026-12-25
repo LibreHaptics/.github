@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "org": "LibreHaptics",
   "initialized": true,
-  "updatedAt": "2026-12-15T12:46:39Z",
+  "updatedAt": "2026-12-25T23:56:52Z",
   "repos": {
     "LibreHaptics": {
       "announcedIds": [
@@ -52,10 +52,11 @@
       "announcedIds": [
         "460998973",
         "461070517",
-        "480841979"
+        "480841979",
+        "497844651"
       ],
-      "lastTag": "v1.4.8.3",
-      "lastPublishedAt": "2026-12-13T21:48:10Z"
+      "lastTag": "v1.4.8.4",
+      "lastPublishedAt": "2026-12-25T23:53:30Z"
     },
     "standalone-GT2VR": {
       "announcedIds": [
@@ -67,19 +68,21 @@
     "standalone-JKXR": {
       "announcedIds": [
         "461681586",
-        "480821057"
+        "480821057",
+        "497844205"
       ],
-      "lastTag": "1.2.0.2",
-      "lastPublishedAt": "2026-12-13T21:25:00Z"
+      "lastTag": "v1.2.0.3",
+      "lastPublishedAt": "2026-12-25T23:52:37Z"
     },
     "standalone-Lambda1VR": {
       "announcedIds": [
         "459499855",
         "460840904",
-        "480821808"
+        "480821808",
+        "497843813"
       ],
-      "lastTag": "v1.7.4.3",
-      "lastPublishedAt": "2026-12-13T21:26:02Z"
+      "lastTag": "v1.7.4.4",
+      "lastPublishedAt": "2026-12-25T23:52:13Z"
     },
     "standalone-PreyVR": {
       "announcedIds": [
