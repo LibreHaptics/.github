@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "org": "LibreHaptics",
   "initialized": true,
-  "updatedAt": "2026-12-25T23:56:52Z",
+  "updatedAt": "2026-12-26T04:33:19Z",
   "repos": {
     "LibreHaptics": {
       "announcedIds": [
@@ -18,10 +18,11 @@
       "announcedIds": [
         "467902272",
         "468363090",
-        "480833078"
+        "480833078",
+        "497864551"
       ],
-      "lastTag": "v1.1.1",
-      "lastPublishedAt": "2026-12-13T21:41:33Z"
+      "lastTag": "v1.1.2",
+      "lastPublishedAt": "2026-12-26T00:21:49Z"
     },
     "mod-Minecraft": {
       "announcedIds": [
@@ -35,18 +36,27 @@
     "pc-CS2": {
       "announcedIds": [
         "472454544",
-        "480787143"
+        "480787143",
+        "497852125"
       ],
-      "lastTag": "v1.0.1",
-      "lastPublishedAt": "2026-12-13T20:38:01Z"
+      "lastTag": "v1.0.2",
+      "lastPublishedAt": "2026-12-26T00:04:23Z"
+    },
+    "standalone-BeatSaber": {
+      "announcedIds": [
+        "497860189"
+      ],
+      "lastTag": "v1.0.0",
+      "lastPublishedAt": "2026-12-26T00:15:40Z"
     },
     "standalone-CSVR": {
       "announcedIds": [
         "461738126",
-        "480824500"
+        "480824500",
+        "497850670"
       ],
-      "lastTag": "v1.0.7.2",
-      "lastPublishedAt": "2026-12-13T21:29:42Z"
+      "lastTag": "v1.0.7.3",
+      "lastPublishedAt": "2026-12-26T00:02:13Z"
     },
     "standalone-Doom3Quest": {
       "announcedIds": [
@@ -87,10 +97,11 @@
     "standalone-PreyVR": {
       "announcedIds": [
         "461142724",
-        "480827346"
+        "480827346",
+        "497846871"
       ],
-      "lastTag": "v1.2.4.2",
-      "lastPublishedAt": "2026-12-13T21:34:15Z"
+      "lastTag": "v1.2.4.3",
+      "lastPublishedAt": "2026-12-25T23:57:10Z"
     }
   }
 }
