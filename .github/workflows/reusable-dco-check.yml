@@ -1,0 +1,29 @@
+name: Reusable DCO Check
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        description: "Pull Request number (defaults to github.event.pull_request.number)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  dco:
+    name: DCO Signed-off-by
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Verify DCO sign-off via GitHub API
+        uses: LibreHaptics/.github/actions/dco-check@main
+        with:
+          repo: ${{ github.repository }}
+          pr_number: ${{ inputs.pr_number || github.event.pull_request.number }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}

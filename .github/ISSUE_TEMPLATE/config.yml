@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/LibreHaptics/LibreHaptics/security/advisories/new
+    about: Privately report security vulnerabilities, leaked credentials, or active malware in catalog mods.
+  - name: Submit a Community Mod
+    url: https://github.com/LibreHaptics/LibreHaptics-Catalog/blob/main/CONTRIBUTING.md
+    about: Guide for adding or updating a verified mod in LibreHaptics-Catalog.
+  - name: Community Discord
+    url: https://discord.com/invite/kvVzu2A9MP
+    about: General questions, hardware setup help, and community discussions.

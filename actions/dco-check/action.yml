@@ -1,0 +1,29 @@
+name: "DCO Sign-off Check"
+description: "Verify that every non-merge, non-bot commit in a Pull Request contains a valid Signed-off-by trailer."
+
+inputs:
+  repo:
+    description: "Repository slug (owner/repo)"
+    required: false
+    default: ${{ github.repository }}
+  pr_number:
+    description: "Pull Request number"
+    required: true
+  github_token:
+    description: "Read-only GitHub token for reading PR commits"
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Check PR commits for DCO Signed-off-by
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_PR: ${{ inputs.pr_number }}
+      run: |
+        python3 -B "${{ github.action_path }}/check_dco.py" \
+          --repo "${INPUT_REPO}" \
+          --pr "${INPUT_PR}"

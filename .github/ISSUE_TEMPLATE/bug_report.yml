@@ -1,0 +1,66 @@
+name: Bug Report
+description: Report a bug in LibreHaptics Player, Relay, Creator, or an official mod.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! For security vulnerabilities or EMS safety issues, please use **Security -> Advisories -> Report a vulnerability** instead of a public issue.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Meta Quest (Player Lite APK)
+        - Linux Desktop (AppImage / tar.gz)
+        - Windows Desktop (portable zip)
+        - Android Phone Relay APK
+        - Game Mod / Catalog
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Application / Mod Version
+      placeholder: e.g. v0.6.0-rc.1
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Haptic Hardware
+      placeholder: e.g. TrueGear Vest, bHaptics TactSuit X40, Tactosy Arms
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open ...
+        2. Connect ...
+        3. Trigger ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      placeholder: Describe what you expected to happen and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs (optional)
+      render: text
+      placeholder: Paste adb logcat, terminal output, or packet debug log lines here (remove any personal tokens/IPs).
+    validations:
+      required: false

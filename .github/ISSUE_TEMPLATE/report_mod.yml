@@ -1,0 +1,46 @@
+name: Report a Mod
+description: Report a broken, metadata-invalid, copyright-infringing, or suspicious mod in LibreHaptics-Catalog.
+title: "[Mod Report]: "
+labels: ["catalog", "report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Active security threats or malware:** Please do **not** post exploit details publicly. Use [Private Vulnerability Reporting](https://github.com/LibreHaptics/LibreHaptics-Catalog/security/advisories/new) instead.
+
+  - type: input
+    id: mod_id
+    attributes:
+      label: Mod ID or Name
+      placeholder: e.g. pc-ExampleGame
+    validations:
+      required: true
+
+  - type: input
+    id: source_repo
+    attributes:
+      label: Source Repository URL
+      placeholder: https://github.com/Owner/mod-repo
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Reason for Report
+      options:
+        - Broken install / uninstall / detection
+        - Incorrect metadata or version
+        - Copyright / bundled game assets / proprietary SDK
+        - Suspicious binary or unexpected network behavior
+        - Package ID or mod ID impersonation
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and Evidence
+      placeholder: Describe the issue, steps to reproduce, or links to the affected files/release tags.
+    validations:
+      required: true
