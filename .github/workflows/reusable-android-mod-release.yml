@@ -140,6 +140,10 @@ jobs:
           java-version: ${{ inputs.java_version }}
 
       - name: Install Android SDK components (platform ${{ inputs.compile_sdk }}, build-tools ${{ inputs.build_tools_version }}, NDK ${{ inputs.ndk_version }})
+        env:
+          COMPILE_SDK: ${{ inputs.compile_sdk }}
+          BUILD_TOOLS_VERSION: ${{ inputs.build_tools_version }}
+          NDK_VERSION: ${{ inputs.ndk_version }}
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "${SDKMANAGER}" ]]; then
@@ -147,9 +151,9 @@ jobs:
           fi
           yes | "${SDKMANAGER}" --licenses > /dev/null || true
           "${SDKMANAGER}" \
-            "platforms;android-${{ inputs.compile_sdk }}" \
-            "build-tools;${{ inputs.build_tools_version }}" \
-            "ndk;${{ inputs.ndk_version }}"
+            "platforms;android-${COMPILE_SDK}" \
+            "build-tools;${BUILD_TOOLS_VERSION}" \
+            "ndk;${NDK_VERSION}"
 
           # Replace any stale upstream Windows local.properties with runner's ANDROID_HOME
           for lp in local.properties Projects/Android/local.properties app/local.properties; do
@@ -184,12 +188,13 @@ jobs:
 
       - name: Build, test, and sign Release APK
         env:
+          BUILD_SCRIPT: ${{ inputs.build_script }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          chmod +x "${{ inputs.build_script }}"
-          "${{ inputs.build_script }}" Release \
+          chmod +x "${BUILD_SCRIPT}"
+          "${BUILD_SCRIPT}" Release \
             "-Pkey.store=${RUNNER_TEMP}/librehaptics-release.keystore" \
             "-Pkey.store.password=${KEYSTORE_PASS}" \
             "-Pkey.alias=${KEY_ALIAS}" \
@@ -202,6 +207,7 @@ jobs:
           PREFIX: ${{ inputs.release_asset_prefix }}
           VERSION: ${{ steps.meta.outputs.version }}
           STRICT: ${{ inputs.strict_version_check }}
+          BUILD_TOOLS_VERSION: ${{ inputs.build_tools_version }}
         run: |
           shopt -s nullglob globstar
           MATCHES=( ${APK_GLOB} )
@@ -213,7 +219,7 @@ jobs:
           echo "Found APK: ${SRC_APK}"
 
           # Verify APK versionName against release tag
-          AAPT2="${ANDROID_HOME}/build-tools/${{ inputs.build_tools_version }}/aapt2"
+          AAPT2="${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt2"
           APK_VER="$("${AAPT2}" dump badging "${SRC_APK}" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
           echo "APK versionName=${APK_VER}, expected=${VERSION}"
           if [[ "${STRICT}" == "true" && -n "${APK_VER}" && "${APK_VER}" != "${VERSION}" ]]; then
@@ -249,7 +255,7 @@ jobs:
       - name: Generate AI release notes
         id: ai_changelog
         if: ${{ inputs.use_ai_changelog && (inputs.publish_release || github.event_name == 'workflow_dispatch') }}
-        uses: LibreHaptics/.github/actions/ai-changelog@main
+        uses: LibreHaptics/.github/actions/ai-changelog@31faae36b1cf2cfee3ccfa88dbc4158246250221 # main
         with:
           tag: ${{ steps.meta.outputs.tag }}
           model: ${{ inputs.ai_changelog_model }}
