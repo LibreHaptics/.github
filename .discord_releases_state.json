@@ -2,17 +2,18 @@
   "schemaVersion": 1,
   "org": "LibreHaptics",
   "initialized": true,
-  "updatedAt": "2026-12-26T04:33:19Z",
+  "updatedAt": "2026-12-26T14:42:46Z",
   "repos": {
     "LibreHaptics": {
       "announcedIds": [
         "469201771",
         "471337127",
         "480783923",
-        "483169583"
+        "483169583",
+        "498505758"
       ],
-      "lastTag": "v0.5.6",
-      "lastPublishedAt": "2026-12-15T12:11:22Z"
+      "lastTag": "v0.6.0-rc.1",
+      "lastPublishedAt": "2026-12-26T14:33:54Z"
     },
     "mod-BladeAndSorcery": {
       "announcedIds": [
