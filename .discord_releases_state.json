@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "org": "LibreHaptics",
   "initialized": true,
-  "updatedAt": "2026-12-27T22:11:29Z",
+  "updatedAt": "2026-12-28T15:38:23Z",
   "repos": {
     "LibreHaptics": {
       "announcedIds": [
@@ -30,10 +30,11 @@
       "announcedIds": [
         "467949899",
         "471390467",
-        "480825483"
+        "480825483",
+        "500988728"
       ],
-      "lastTag": "v1.1.2",
-      "lastPublishedAt": "2026-12-13T21:30:58Z"
+      "lastTag": "v1.1.3",
+      "lastPublishedAt": "2026-12-28T14:25:58Z"
     },
     "pc-CS2": {
       "announcedIds": [
